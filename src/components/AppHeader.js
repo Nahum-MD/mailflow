@@ -13,6 +13,11 @@ export default function AppHeader({ email }) {
           <Link href="/contacts" className="hover:text-white">
             Contactos
           </Link>
+
+          {/* NUEVO: enlace a Campañas */}
+          <Link href="/campaigns" className="hover:text-white">
+            Campañas
+          </Link>
         </nav>
       </div>
 
