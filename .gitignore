@@ -43,3 +43,6 @@ next-env.d.ts
 # Archivos para asistentes de código
 AGENTS.md
 CLAUDE.md
+
+# La plantilla sin valores si se sube
+!.env.example
