@@ -2,13 +2,16 @@
 
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
-import { FROM, getResend, personalize, sleep } from '@/lib/resend';
+import { FROM, getResend, isOwner, personalize, sleep } from '@/lib/resend';
+
 
 // Límite por envío: mantiene la función rápida y dentro del plan gratuito
 const MAX_CONTACTS = 50;
 
 // Resend permite unas 2 peticiones por segundo en el plan gratuito
 const DELAY_MS = 600;
+
+const DEMO_MESSAGE = 'El envío está deshabilitado en la demo pública.';
 
 export async function sendTest(previousState, formData) {
   const id = String(formData.get('id') || '');
@@ -17,6 +20,8 @@ export async function sendTest(previousState, formData) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
+
+  if (!isOwner(user?.email)) return { error: DEMO_MESSAGE };
 
   const { data: campaign } = await supabase
     .from('campaigns')
@@ -47,6 +52,12 @@ export async function sendTest(previousState, formData) {
 export async function sendCampaign(previousState, formData) {
   const id = String(formData.get('id') || '');
   const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!isOwner(user?.email)) return { error: DEMO_MESSAGE };
 
   const { data: contacts } = await supabase
     .from('contacts')

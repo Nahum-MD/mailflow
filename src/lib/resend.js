@@ -22,3 +22,10 @@ export function personalize(text = '', contact = {}) {
 }
 
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Solo el dueño de la demo puede enviar correos reales.
+// Así nadie más gasta la cuota de Resend ni manda correos a tu bandeja.
+export function isOwner(email = '') {
+  const owner = (process.env.OWNER_EMAIL || '').trim().toLowerCase();
+  return Boolean(owner) && email.trim().toLowerCase() === owner;
+}

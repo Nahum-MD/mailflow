@@ -13,9 +13,22 @@ function Message({ state }) {
   return null;
 }
 
-export default function SendPanel({ campaignId, isSent }) {
+export default function SendPanel({ campaignId, isSent, canSend }) {
   const [testState, testAction, isTesting] = useActionState(sendTest, null);
   const [sendState, sendAction, isSending] = useActionState(sendCampaign, null);
+
+  if (!canSend) {
+    return (
+      <div className="mt-6 rounded-xl bg-amber-50 p-5 ring-1 ring-amber-200">
+        <p className="font-semibold text-amber-900">Envío deshabilitado en la demo</p>
+        <p className="mt-1 text-sm text-amber-800">
+          Puedes crear contactos y campañas, y revisar la vista previa. El envío
+          real de correos está reservado a la cuenta del autor para proteger la
+          cuota del servicio.
+        </p>
+      </div>
+    );
+  }
 
   function confirmSend(e) {
     if (!window.confirm('¿Enviar esta campaña a todos tus contactos? No se puede deshacer.')) {

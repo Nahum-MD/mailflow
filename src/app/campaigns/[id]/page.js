@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import AppHeader from '@/components/AppHeader';
 import { deleteCampaign } from '../actions';
 import SendPanel from './SendPanel';
+import { isOwner } from '@/lib/resend';
 
 export default async function CampaignDetailPage({ params }) {
   const { id } = await params;
@@ -28,6 +29,7 @@ export default async function CampaignDetailPage({ params }) {
     .order('created_at');
 
   const isSent = campaign.status === 'sent';
+  const canSend = isOwner(user?.email);
 
   return (
     <main className="min-h-screen bg-slate-100">
@@ -59,7 +61,7 @@ export default async function CampaignDetailPage({ params }) {
           </form>
         </div>
 
-        <SendPanel campaignId={campaign.id} isSent={isSent} />
+        <SendPanel campaignId={campaign.id} isSent={isSent} canSend={canSend} />
 
         {sends?.length > 0 && (
           <>
