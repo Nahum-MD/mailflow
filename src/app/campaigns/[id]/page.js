@@ -3,11 +3,10 @@ import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import AppHeader from '@/components/AppHeader';
 import { deleteCampaign } from '../actions';
+import SendPanel from './SendPanel';
 
 export default async function CampaignDetailPage({ params }) {
-  // En Next.js 16, params llega como promesa
   const { id } = await params;
-
   const supabase = await createClient();
 
   const {
@@ -16,12 +15,19 @@ export default async function CampaignDetailPage({ params }) {
 
   const { data: campaign } = await supabase
     .from('campaigns')
-    .select('id, name, subject, html, status, created_at')
+    .select('id, name, subject, html, status, sent_at')
     .eq('id', id)
     .maybeSingle();
 
-  // Si no existe, o es de otro usuario (RLS no la devuelve), muestra 404
   if (!campaign) notFound();
+
+  const { data: sends } = await supabase
+    .from('sends')
+    .select('id, email, status, error, created_at')
+    .eq('campaign_id', id)
+    .order('created_at');
+
+  const isSent = campaign.status === 'sent';
 
   return (
     <main className="min-h-screen bg-slate-100">
@@ -38,6 +44,11 @@ export default async function CampaignDetailPage({ params }) {
             <p className="mt-1 text-slate-600">
               <span className="font-medium">Asunto:</span> {campaign.subject}
             </p>
+            {isSent && (
+              <p className="mt-1 text-sm text-green-700">
+                Enviada el {new Date(campaign.sent_at).toLocaleString('es-MX')}
+              </p>
+            )}
           </div>
 
           <form action={deleteCampaign}>
@@ -48,9 +59,48 @@ export default async function CampaignDetailPage({ params }) {
           </form>
         </div>
 
+        <SendPanel campaignId={campaign.id} isSent={isSent} />
+
+        {sends?.length > 0 && (
+          <>
+            <h3 className="mt-8 font-semibold text-slate-900">Registro de envíos</h3>
+
+            <div className="mt-3 overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-slate-50 text-slate-500">
+                  <tr>
+                    <th className="px-4 py-3 font-medium">Correo</th>
+                    <th className="px-4 py-3 font-medium">Estado</th>
+                    <th className="px-4 py-3 font-medium">Detalle</th>
+                  </tr>
+                </thead>
+
+                <tbody className="divide-y divide-slate-100">
+                  {sends.map((send) => (
+                    <tr key={send.id}>
+                      <td className="px-4 py-3 text-slate-900">{send.email}</td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                            send.status === 'sent'
+                              ? 'bg-green-100 text-green-800'
+                              : 'bg-red-100 text-red-800'
+                          }`}
+                        >
+                          {send.status === 'sent' ? 'Enviado' : 'Error'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-slate-500">{send.error || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
         <h3 className="mt-8 font-semibold text-slate-900">Vista previa</h3>
 
-        {/* sandbox sin permisos: el HTML no puede ejecutar scripts */}
         <iframe
           title={`Vista previa de ${campaign.name}`}
           srcDoc={campaign.html}
